@@ -47,7 +47,7 @@ Checks:
 Build image:
 
 ```bash
-docker build -t mcp/seq-otel:latest .
+docker build -t mcp/seq-otel .
 ```
 
 Run with required variables:
@@ -56,7 +56,7 @@ Run with required variables:
 docker run --rm -i \
   -e SEQ_URL=http://host.docker.internal:10150 \
   -e SEQ_API_KEY=your-key \
-  mcp/seq-otel:latest
+  mcp/seq-otel
 ```
 
 ## If Problems Persist
