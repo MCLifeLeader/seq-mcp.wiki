@@ -25,7 +25,7 @@ If either variable is missing, startup fails with a clear configuration error.
 Build the image:
 
 ```bash
-docker build -t mcp/seq-otel:latest .
+docker build -t mcp/seq-otel .
 ```
 
 Run against local Seq:
@@ -34,7 +34,7 @@ Run against local Seq:
 docker run --rm -i \
   -e SEQ_URL=http://host.docker.internal:10150 \
   -e SEQ_API_KEY=your-key \
-  mcp/seq-otel:latest
+  mcp/seq-otel
 ```
 
 Run against remote Seq:
@@ -43,7 +43,7 @@ Run against remote Seq:
 docker run --rm -i \
   -e SEQ_URL=https://seq.example.com \
   -e SEQ_API_KEY=your-key \
-  mcp/seq-otel:latest
+  mcp/seq-otel
 ```
 
 ## Option 2: Use Compose Helper Scripts
@@ -51,20 +51,20 @@ docker run --rm -i \
 PowerShell:
 
 ```powershell
-./scripts/run-mcp-compose.ps1 -SeqUrl "http://localhost:10150" -SeqApiKey "<YOUR_SEQ_API_KEY>" -ImageTag latest -Build
+./scripts/run-mcp-compose.ps1 -SeqUrl "http://localhost:10150" -SeqApiKey "<YOUR_SEQ_API_KEY>" -Build
 ```
 
 Bash:
 
 ```bash
-./scripts/run-mcp-compose.sh --seq-url "http://localhost:10150" --seq-api-key "<YOUR_SEQ_API_KEY>" --image-tag latest --build
+./scripts/run-mcp-compose.sh --seq-url "http://localhost:10150" --seq-api-key "<YOUR_SEQ_API_KEY>" --build
 ```
 
 Compose helper behavior:
 
 - Value precedence: explicit args -> environment variables -> `.env`.
 - If `.env` is missing, scripts create a template.
-- Image tag precedence: explicit tag -> environment -> `.env` -> `latest`.
+- `MCP_IMAGE_TAG` is optional; when empty, Compose uses `mcp/seq-otel`.
 
 ## Option 3: Local Node Run
 
@@ -97,7 +97,7 @@ node dist/index.js
         "SEQ_URL=http://host.docker.internal:10150",
         "-e",
         "SEQ_API_KEY=<YOUR_SEQ_API_KEY>",
-        "mcp/seq-otel:latest"
+        "mcp/seq-otel"
       ]
     }
   }

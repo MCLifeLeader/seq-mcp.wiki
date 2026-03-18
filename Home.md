@@ -3,6 +3,7 @@
 This wiki explains how to build, run, secure, and troubleshoot the seq-mcp server.
 
 Repository: https://github.com/MCLifeLeader/seq-mcp
+README: https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md
 
 ## Start Here
 
@@ -10,6 +11,7 @@ Repository: https://github.com/MCLifeLeader/seq-mcp
 - [Tools Reference](Tools-Reference)
 - [Security](Security)
 - [Troubleshooting](Troubleshooting)
+- [Maintenance Workflow](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/seq-mcp-maintenance.md)
 
 ## What This MCP Server Does
 
@@ -39,3 +41,4 @@ Accepted `SEQ_URL` formats:
 - Tool list and scope: [Tools Reference](Tools-Reference)
 - Least-privilege guidance: [Security](Security)
 - Runtime issue fixes: [Troubleshooting](Troubleshooting)
+- Docker registry submission checklist: https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/docker-mcp-registry-submission.md
