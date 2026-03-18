@@ -2,9 +2,6 @@
 
 This wiki explains how to build, run, secure, and troubleshoot the seq-mcp server.
 
-Repository: https://github.com/MCLifeLeader/seq-mcp
-README: https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md
-
 ## Start Here
 
 - [Getting Started](Getting-Started)
