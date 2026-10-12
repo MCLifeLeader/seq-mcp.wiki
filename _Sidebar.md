@@ -2,9 +2,12 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Configuration](Configuration)
 - [Tools Reference](Tools-Reference)
+- [Container Lifecycle](Container-Lifecycle)
 - [Security](Security)
 - [Troubleshooting](Troubleshooting)
+- [Wiki Maintenance](Wiki-Maintenance)
 
 ---
 

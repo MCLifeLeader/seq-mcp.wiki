@@ -1,60 +1,36 @@
 # Security
 
-This page covers secure usage practices for seq-mcp.
+## Credentials and Transport
 
-## Core Principles
+Provide `SEQ_URL` and `SEQ_API_KEY` at runtime. The server sends the key in the `X-Seq-ApiKey` header. Use environment variables, a secret manager, or an ignored local `.env` file loaded by the Compose helpers. Direct Node startup does not automatically load `.env`.
 
-- Use least-privilege Seq API keys.
-- Keep credentials out of source control.
-- Prefer HTTPS for non-local Seq endpoints.
-- Grant permissions only for the tools/routes your client actually calls.
+Do not commit keys or embed them in image layers, client configuration, command arguments, logs, screenshots, or issue comments. Prefer forwarding existing environment variables with `-e SEQ_API_KEY` to placing the key value in the Docker command. Rotate exposed keys and remove unused keys.
 
-## Required Secret Handling
+Use HTTPS with valid TLS configuration for remote Seq endpoints. Local HTTP examples assume a trusted development network. MCP transport is stdio; the server exposes no MCP HTTP listener.
 
-Required variables:
+## Least-Privilege API Keys
 
-- `SEQ_URL`
-- `SEQ_API_KEY`
+For read-focused starter queries, start with `Read` enabled and `Ingest`, `Write`, `Project`, `Organization`, and `System` disabled. Grant additional permissions only for specific workflows that require them.
 
-Do not hardcode keys in source files.
+| Permission     | Usage guidance                                                       |
+| -------------- | -------------------------------------------------------------------- |
+| `Read`         | Event retrieval and query workflows.                                 |
+| `Ingest`       | Ingestion routes when required by the target endpoint/configuration. |
+| `Write`        | Mutation routes that demand it.                                      |
+| `Project`      | Project-scoped operations that demand it.                            |
+| `Organization` | Organization/user-management operations that demand it.              |
+| `System`       | System administration operations that demand it.                     |
 
-Prefer:
+Check the exact route and verb with `seq_api_catalog`, then confirm against the target Seq version and [Datalust endpoint table](https://docs.datalust.co/docs/server-http-api). An overview can contain unavailable sections with a restricted key; that alone does not justify broader permissions.
 
-- Environment variables.
-- Secret stores.
-- Local `.env` files that are excluded from commits.
+`seq_api_request` and generated aliases expose non-GET routes, including mutations and administration. The server is not globally read-only. Starter tools focus on read workflows; querying data with POST does not by itself mean a mutation. Seq enforces the API key's authorization.
 
-## API Key Permission Guidance
+## Request Boundaries
 
-References:
+Advanced calls must use cataloged method/template combinations. Path parameters are encoded, maps and body sizes are bounded, and requests and responses have configured limits and timeouts. These protections do not automatically limit a generic query's time range or result count.
 
-- API keys and permission model: https://docs.datalust.co/docs/api-keys
-- HTTP API usage guide: https://docs.datalust.co/docs/using-the-http-api
-- Endpoint/permission table: https://docs.datalust.co/docs/server-http-api
+Use explicit UTC windows and small counts for searches. Review operation effects before write/admin calls. Keep separate dedicated keys for clients and environments where practical.
 
-Typical permission usage:
+The Docker runtime uses a non-root user. Avoid privileged mode, Docker socket mounts, and unnecessary port publication. See [Configuration](Configuration) and [Container Lifecycle](Container-Lifecycle).
 
-- `Read`: required for starter query and retrieval workflows.
-- `Ingest`: only if using ingestion routes.
-- `Write`: only for mutation routes.
-- `Project`, `Organization`, `System`: only for admin routes that explicitly need them.
-
-## Operational Security Checklist
-
-- Rotate API keys regularly.
-- Remove unused keys.
-- Review tool usage and permission scope periodically.
-- Use dedicated keys per environment when possible.
-
-## Transport Security
-
-- Local development may use `http://localhost`.
-- For any remote endpoint, use `https://` and valid TLS configuration.
-
-## Common Mistakes to Avoid
-
-- Reusing an over-privileged admin key for all clients.
-- Passing secrets in logs, screenshots, or issue comments.
-- Assuming starter-tool permissions are enough for broad API tools.
-
-See also: [Tools Reference](Tools-Reference) and [Troubleshooting](Troubleshooting).
+Further reading: [Datalust API keys](https://docs.datalust.co/docs/api-keys), [HTTP API usage](https://docs.datalust.co/docs/using-the-http-api), and [project security instructions](https://github.com/MCLifeLeader/seq-mcp/blob/main/.github/instructions/security-and-owasp.instructions.md).
