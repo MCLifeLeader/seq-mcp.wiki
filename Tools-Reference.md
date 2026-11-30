@@ -1,71 +1,45 @@
-# Tools Reference
+## Purpose
+This page summarizes the agent-facing MCP tools and the safe discovery order. For full schemas and examples, consult the maintained [`docs/tool-reference.md`](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/tool-reference.md).
 
-## Recommended Agent Workflow
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
-1. Call `seq_agent_guide` for workflows, examples, tool selection, and limits.
-2. Call `seq_connection_test` when connection or authentication is unknown.
-3. Call `seq_starter_overview` to inspect API info, current user, diagnostics status, signals, and workspaces.
-4. Prefer starter tools for common reads.
-5. Call `seq_api_catalog` before advanced routes; match the exact method and route template.
+## Recommended Workflow
 
-## Guidance and Starter Tools
+1. Call `seq_agent_guide` for current selection rules and limits.
+2. Call `seq_connection_test` when target, connectivity, or permissions are uncertain.
+3. Call `seq_starter_overview` to inspect visible user, diagnostics, signals, and workspaces.
+4. Prefer focused `seq_starter_*` tools for common reads.
+5. Search `seq_api_catalog` before an advanced API request; use the exact returned method and route template.
 
-| Tool                          | Purpose / important inputs                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `seq_agent_guide`             | Agent guidance and examples; no inputs.                                                                                            |
-| `seq_connection_test`         | Resolved API/health URLs and connectivity; `includeApiInfo` defaults to `true`.                                                    |
-| `seq_starter_help`            | Starter aliases and workflow guidance.                                                                                             |
-| `seq_starter_overview`        | Read-focused overview; unavailable sections carry their own error details.                                                         |
-| `seq_starter_events_search`   | `filter`, `signal`, UTC bounds, `count` (default 50, max 500), `render` (default false). Expands common `@Level` equality aliases. |
-| `seq_starter_event_by_id`     | Required `id`; optional `render`.                                                                                                  |
-| `seq_starter_data_query`      | Required `q`; optional `signalId`, UTC bounds, `count` (default 100, max 500), `usePost` (default false).                          |
-| `seq_starter_signals_list`    | Shared and personal signals visible to the key.                                                                                    |
-| `seq_starter_signal_by_id`    | Required signal `id`.                                                                                                              |
-| `seq_starter_dashboards_list` | Shared and personal dashboards visible to the key.                                                                                 |
-| `seq_starter_alerts_list`     | Shared and personal alerts visible to the key.                                                                                     |
-| `seq_starter_events_stream`   | Bounded polling with `filter`, `signal`, `wait` (0–30 seconds, default 5), and `render`.                                           |
+## Tool Families
 
-## Catalog and Advanced Tools
+| Family | Tools and purpose |
+|---|---|
+| Guidance and connection | `seq_agent_guide`, `seq_starter_help`, `seq_connection_test`, `seq_starter_overview` help select tools and diagnose access. |
+| Events | `seq_starter_events_search` searches stored events; `seq_starter_event_by_id` retrieves a known event; `seq_starter_events_stream` captures up to 100 new events over WebSocket and does not backfill history. |
+| Queries and saved resources | `seq_starter_data_query`, signal list/by-ID, dashboards list, and alerts list. Results are limited and scoped to key visibility. |
+| Advanced HTTP API | `seq_api_catalog` searches the official route catalog with pagination and reports method, permission, and enabled state; `seq_api_live_links` discovers advertised links; `seq_api_request` invokes an exact catalog route. |
+| Generated route aliases | `seq_<verb>_<route>` fixes method and route in a tool name. Alias availability depends on route and server configuration. |
+| Lifetime | `seq_server_ttl` reads idle time remaining; `seq_server_keep_alive` resets the timer without contacting Seq. |
 
-- `seq_api_catalog`: filter by `method`, `permission`, or `search`; `includeNotes` defaults to false. Returns the built-in route/verb/permission catalog.
-- `seq_api_live_links`: discover routes advertised by the target Seq instance; optional `sourceFilter`. Discovery is capped at 1000 links and can skip inaccessible resource documents.
-- `seq_api_request`: required `method` and exact catalog `path`; optional `pathParams`, `query`, `body`, and `contentType`.
-- `seq_<verb>_<route>`: generated aliases with the route and method fixed; accept the same optional request maps/body fields. Discover exact names through MCP tool listing.
+## Query Behavior
 
-Generic query values must be strings. Supply placeholder values through `pathParams`; the server URL-encodes them. Do not add a leading slash or substitute an arbitrary URL for a catalog template. Generic and generated tools include mutation and administration routes; review permission demands and operation effects before use.
+Event search defaults to 50 results and data query to 100; both accept counts up to 500. Time bounds default to the last hour and the maximum interval is seven days. For a specific period pass both `fromDateUtc` and `toDateUtc` as UTC timestamps. `seq_starter_events_stream` observes only events arriving after its WebSocket handshake; use event search for history.
 
-## Server Lifetime Tools
+Cataloged mutating routes are disabled by default. Set `SEQ_ALLOW_MUTATIONS=true` to expose them; the Seq API key must also have permission. Read-only POST queries remain available. Generic routes do not automatically impose a time window or result count.
 
-- `seq_server_ttl`: returns `{ idleTimeoutMs, remainingMs }` without resetting the timer.
-- `seq_server_keep_alive`: resets the timer and returns those fields without contacting Seq.
+## Example Calls
 
-Both take no inputs. Other MCP requests reset the idle timer. See [Container Lifecycle](Container-Lifecycle).
-
-## Examples
-
-These objects illustrate tool names and arguments; submit them through your MCP client's tool-call mechanism. Replace the example UTC interval with the interval you need.
+These are MCP tool-call payloads; submit them using the connected MCP client.
 
 ```json
 {
   "tool": "seq_starter_events_search",
   "arguments": {
     "filter": "@Level = 'Error'",
-    "fromDateUtc": "2026-10-12T16:00:00Z",
-    "toDateUtc": "2026-10-12T17:00:00Z",
-    "count": 50,
-    "render": true
-  }
-}
-```
-
-```json
-{
-  "tool": "seq_starter_data_query",
-  "arguments": {
-    "q": "select count(*) as Count from stream",
-    "fromDateUtc": "2026-10-12T16:00:00Z",
-    "toDateUtc": "2026-10-12T17:00:00Z",
-    "count": 100
+    "fromDateUtc": "2026-11-30T12:00:00Z",
+    "toDateUtc": "2026-11-30T13:00:00Z",
+    "count": 50
   }
 }
 ```
@@ -82,6 +56,6 @@ These objects illustrate tool names and arguments; submit them through your MCP 
 }
 ```
 
-Seq request failures return structured JSON text in MCP content with `isError: true`, including actionable authentication, permission, network, or size-limit details. Binary responses use metadata and base64 payloads. See [Configuration](Configuration) for limits and [Security](Security) for permissions.
+## Related Pages
 
-Full references: [agent workflows](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/agent-workflows.md) and [route catalog](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/route-catalog.ts).
+[Configuration](Configuration) · [Security](Security) · [Getting Started](Getting-Started) · [Troubleshooting](Troubleshooting)

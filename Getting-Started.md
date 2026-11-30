@@ -1,34 +1,43 @@
-# Getting Started
+## Purpose
+This guide takes a developer from a fresh checkout to a built image or a local MCP process connected to an existing Seq instance.
 
-You need an existing Datalust Seq instance, a dedicated API key, and Docker or the project's pinned Node.js runtime. Start with a `Read` key for read-focused workflows. See [Security](Security) for broader route permissions.
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
-## Build the Docker Image
+## Requirements
+
+| Requirement | Purpose |
+|---|---|
+| Datalust Seq instance and API key | Seq is external; use a dedicated key with only the permissions needed. |
+| Docker Engine/Desktop, or Node.js `26.13.1` and npm `12.2.3` | Run the container or local Node process. Versions are pinned by `.nvmrc` and `package.json`. |
+| MCP client with stdio server support | Starts and communicates with the server through stdin/stdout. |
+
+## Build and Run a Container
 
 ```bash
 git clone https://github.com/MCLifeLeader/seq-mcp.git
 cd seq-mcp
 docker build -t mcp/seq-otlp .
-```
-
-The runtime uses the non-root `node` user. The Dockerfile pins Node.js 24.21.0 / Alpine 3.24 by digest and installs npm 12.2.0.
-
-For builds that also generate and validate Docker MCP Toolkit manifests and refresh the local catalog when Docker MCP is available, use `./build-docker-image.ps1` (PowerShell) or `./build-docker-image.sh` (Bash). These helpers may stop existing containers using the selected image. Use `-SkipDockerMcpCatalogInstall` or `--skip-docker-mcp-catalog-install` to skip catalog installation. See the [README build options](https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md#docker-standalone-run).
-
-## Configure and Run
-
-Supply `SEQ_URL` and `SEQ_API_KEY` through your environment or secret manager before launching. This command assumes both are already set and forwards them without putting the key value in command arguments:
-
-```bash
 docker run --rm -i -e SEQ_URL -e SEQ_API_KEY mcp/seq-otlp
 ```
 
-The same command works in PowerShell. For Docker Desktop and host-local Seq, set `SEQ_URL` to `http://host.docker.internal:10150`; for remote Seq, use an HTTPS URL such as `https://seq.example.com`. Host URLs and `/api` URLs are supported. See [Configuration](Configuration) for Linux host networking and optional limits.
+Set `SEQ_URL` and `SEQ_API_KEY` in the launcher's environment or secret store before running. For a local Seq instance under Docker Desktop, use `http://host.docker.internal:10150`; `localhost` inside the container refers to the container itself. Do not publish an MCP port: transport is stdio. Keep `-i`, omit `-t`, and use `--rm`.
 
-This server uses stdin/stdout for MCP. Keep stdin attached with `-i`, omit a TTY, and use `--rm` for cleanup. Attach it through your MCP client to make tool calls. It exits at stdin EOF or after the idle timeout.
+The image is built from a digest-pinned Node.js 26.13.1 Alpine base and runs as the non-root `node` user. See [Configuration](Configuration) and [Container Lifecycle](Container-Lifecycle).
+
+## Run Locally with Node
+
+```bash
+npm install --global npm@12.2.3
+npm ci
+npm run build
+npm start
+```
+
+Provide the required environment variables before starting. Direct Node startup does not load `.env` automatically. For development, `npm run dev` starts the TypeScript source; `npm run check` type-checks it. `npm test` builds and then runs the Node test suite; current evidence is in [Test Inventory](Test-Inventory).
 
 ## Compose Helpers
 
-With connection settings already present in the environment or an ignored local `.env` file, run from the project checkout:
+From the project checkout, with environment values available or stored in an ignored `.env` file:
 
 ```powershell
 ./scripts/run-mcp-compose.ps1 -Build
@@ -38,52 +47,29 @@ With connection settings already present in the environment or an ignored local 
 ./scripts/run-mcp-compose.sh --build
 ```
 
-- Connection value precedence: explicit script arguments, existing environment, then `.env`.
-- Missing `.env` files are created as generic templates; populate the values or provide them through the environment.
-- Empty `MCP_IMAGE_TAG` selects `mcp/seq-otlp` (Docker's implicit `latest`). Explicit tags are supported.
-- Helpers auto-build when the selected image is unavailable and use `docker compose run` with automatic removal.
-- Helpers remove existing containers for the Compose service and any explicitly selected container name before launch.
+The helpers resolve explicit arguments before environment values and `.env`, build if the image is unavailable, and use `docker compose run` for the stdio process. See the scripts for exact arguments and cleanup behavior. Avoid detached `docker compose up -d` for this workflow.
 
-Do not use `docker compose up -d` for this stdio workflow. See [Container Lifecycle](Container-Lifecycle).
+## Docker MCP Toolkit
 
-## Local Node Run
+The repository includes `catalog/server.yaml`, `catalog/tools.json`, generated `catalog/docker-mcp-toolkit.yaml`, and an icon. Build scripts regenerate the local Toolkit manifest. The current catalog advertises 17 curated tools; the runtime also advertises generated route aliases for routes enabled by its configuration.
 
-Use Node.js **24.21.0** and npm **12.2.0**, as recorded in `.nvmrc` and `package.json`:
+To install a local manifest into a Toolkit profile, follow the verified root README steps: place the manifest in Docker Gateway’s trusted catalog directory, then run:
 
-```bash
-npm install --global npm@12.2.0
-npm ci
-npm run build
-node dist/index.js
+```sh
+docker mcp profile server add my-profile --server file://seq-otlp.yaml
+docker mcp profile server ls --filter profile=my-profile
 ```
 
-Set the required environment variables first. Direct Node startup does not load `.env` automatically.
+Configure the Seq URL and secret in the profile, then connect an MCP client to it. Consult the [README Toolkit section](https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md#docker-mcp-catalog-compatibility) for the current file-copy commands and Docker version requirements.
 
-## Command-Based MCP Client Example
+## Verify the Setup
 
-For clients that accept an `mcpServers` JSON configuration and inherit the launch environment:
+- The process starts only when `SEQ_URL` and `SEQ_API_KEY` are supplied.
+- The MCP client can discover `seq_agent_guide` and `seq_connection_test`.
+- `seq_connection_test` reports health and API access separately; health success alone does not prove read permission.
+- `seq_starter_overview` or another permitted starter tool returns data or a scoped, actionable error.
+- The server’s stdout remains MCP protocol traffic; diagnostics go to stderr.
 
-```json
-{
-  "mcpServers": {
-    "seq-otlp": {
-      "type": "stdio",
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "-e",
-        "SEQ_URL",
-        "-e",
-        "SEQ_API_KEY",
-        "mcp/seq-otlp"
-      ]
-    }
-  }
-}
-```
+## Related Pages
 
-Ensure the MCP client process receives both variables; GUI applications may have a different environment from your terminal. Adapt the configuration syntax to your client. For Docker MCP Toolkit, the project provides `catalog/server.yaml`, `catalog/tools.json`, and the generated `catalog/docker-mcp-toolkit.yaml`; the URL is configuration and the API key is a secret.
-
-After connecting, call `seq_agent_guide` and `seq_connection_test`. See [Tools Reference](Tools-Reference).
+[Configuration](Configuration) · [Tools Reference](Tools-Reference) · [Security](Security) · [Troubleshooting](Troubleshooting)

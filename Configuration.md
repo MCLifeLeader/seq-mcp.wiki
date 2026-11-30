@@ -1,45 +1,48 @@
-# Configuration
+## Purpose
+This page lists runtime settings and the limits enforced by the server at the reviewed source revision.
+
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
 ## Environment Variables
 
-| Variable                 | Default   | Accepted values / purpose                                                    |
-| ------------------------ | --------- | ---------------------------------------------------------------------------- |
-| `SEQ_URL`                | Required  | Seq host URL or API base URL. Prefer HTTPS for remote instances.             |
-| `SEQ_API_KEY`            | Required  | Nonempty Seq API key, sent in `X-Seq-ApiKey`.                                |
-| `MCP_IDLE_TIMEOUT_MS`    | `900000`  | Integer `1–2147483647`; milliseconds without an MCP request before shutdown. |
-| `SEQ_TIMEOUT_MS`         | `30000`   | Integer `1000–120000`; timeout per outbound Seq request, in milliseconds.    |
-| `SEQ_MAX_REQUEST_BYTES`  | `262144`  | Integer `128–1048576`; maximum outbound request body bytes.                  |
-| `SEQ_MAX_RESPONSE_BYTES` | `1048576` | Integer `128–8388608`; maximum inbound response bytes.                       |
+| Variable | Required / default | Accepted values and behavior |
+|---|---|---|
+| `SEQ_URL` | Required | HTTP(S) Seq host or API base; no user info, query, or fragment. Host form is normalized to `/api`. Configure the final URL because redirects are rejected. |
+| `SEQ_API_KEY` | Required | Non-empty Seq key sent in the `X-Seq-ApiKey` header. |
+| `SEQ_ALLOW_MUTATIONS` | `false` | `true` or `false`. Enables cataloged state-changing routes only when explicitly true; Seq permissions still apply. |
+| `MCP_IDLE_TIMEOUT_MS` | `900000` (15 min) | Integer `1–2147483647`; idle time without an MCP request. |
+| `SEQ_TIMEOUT_MS` | `30000` | Integer `1000–120000`; HTTP request and WebSocket handshake timeout in ms. |
+| `SEQ_MAX_REQUEST_BYTES` | `262144` | Integer `128–1048576`; maximum outbound body size. |
+| `SEQ_MAX_RESPONSE_BYTES` | `1048576` | Integer `128–8388608`; maximum inbound response size. |
 
-Invalid configuration fails startup. Use plain integer strings for numeric settings. See [Container Lifecycle](Container-Lifecycle) for timer behavior.
+Invalid settings fail startup with a configuration error. `.env.example` is a template, not a secret store. Direct Node startup does not load `.env`; Compose helpers can read an ignored local `.env` file.
 
-`SEQ_URL=https://seq.example.com` and `SEQ_URL=https://seq.example.com/api` resolve to the same API base. For these forms, `seq_connection_test` probes `https://seq.example.com/health`, not `/api/health`, and by default also reads the API root. Public health success alone does not establish permission to read events.
+## Networking and Transport
 
-## Container Networking
+- Docker Desktop connecting to host-local Seq: use `host.docker.internal`.
+- Linux Engine: use a reachable host address or supported host-gateway mapping.
+- Shared container network: use the Seq service name and internal port.
+- Remote Seq: use a reachable HTTPS endpoint with valid TLS.
 
-- Docker Desktop: use `host.docker.internal` to reach Seq running on the host.
-- Linux Docker Engine: use a reachable host address, or add `--add-host=host.docker.internal:host-gateway` when supported by your Docker installation.
-- Seq on a shared container network: use the Seq service name and its internal listening port.
-- Remote Seq: use its reachable HTTPS hostname and port.
+The MCP server uses stdio and requires no published listener port. It connects to an existing Seq instance and does not deploy Seq. See [Getting Started](Getting-Started).
 
-Inside a container, `localhost` refers to that container. No MCP listening port needs publishing; transport is stdio. This project does not deploy Seq itself.
+## Query and Route Bounds
 
-## Passing Optional Settings
+Starter event searches and data queries default to the last hour. With one UTC boundary, the other is derived within an hour. Windows must be ordered and cannot exceed seven days. Provide both ISO 8601 UTC bounds when the requested interval matters. Search counts default to 50 and query counts to 100; both accept `1–500`.
 
-For direct Docker runs, explicitly forward each optional variable you set:
+Advanced API calls require a route/method in the built-in catalog. Path parameters and query/body sizes are bounded, and request/response byte limits apply. These safeguards do not replace a deliberate time window and result count. See [Tools Reference](Tools-Reference) and [Security](Security).
 
-```bash
-docker run --rm -i -e SEQ_URL -e SEQ_API_KEY -e MCP_IDLE_TIMEOUT_MS -e SEQ_TIMEOUT_MS -e SEQ_MAX_REQUEST_BYTES -e SEQ_MAX_RESPONSE_BYTES mcp/seq-otlp
-```
+## Compose Forwarding
 
-The checked-in `compose.mcp.yaml` forwards `SEQ_URL`, `SEQ_API_KEY`, and `MCP_IDLE_TIMEOUT_MS`. To apply the three optional `SEQ_*` limits through Compose, add them to the service environment in a local override; simply adding them to `.env` does not forward them into the container.
+`compose.mcp.yaml` forwards all optional settings in this table, including `SEQ_ALLOW_MUTATIONS`, with the defaults shown. The Compose helpers also accept explicit values and `.env`; see the helper scripts and [Getting Started](Getting-Started).
 
-The catalog maps `seq_url` to `SEQ_URL`, `idle_timeout_ms` to `MCP_IDLE_TIMEOUT_MS`, and the `seq-otlp.seq_api_key` secret to `SEQ_API_KEY`.
+## Implementation Sources
 
-## Query Limits
+- [Configuration parser](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/config.ts)
+- [Query window policy](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/query-window.ts)
+- [Request and route policy](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/seq-client.ts)
+- [Compose service](https://github.com/MCLifeLeader/seq-mcp/blob/main/compose.mcp.yaml)
 
-Starter event searches default to 50 events; data queries default to 100 rows/events. Both accept counts `1–500`. UTC time bounds are optional, so provide them explicitly for broad searches; no automatic time window is inserted.
+## Related Pages
 
-Generic and generated API tools allow up to 25 query entries and 10 path parameters. Map keys are at most 100 characters, values at most 2048 characters, and resolved paths at most 4096 characters. Generic route templates are at most 256 characters and must match the built-in catalog. These bounds do not automatically impose a result count or time window on generic calls.
-
-Implementation references: [configuration](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/config.ts), [idle timer](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/idle-lifetime.ts), and [tool contracts](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/index.ts).
+[Getting Started](Getting-Started) · [Tools Reference](Tools-Reference) · [Security](Security) · [Container Lifecycle](Container-Lifecycle)

@@ -1,39 +1,69 @@
-# seq-mcp Wiki
+seq-mcp is a standalone stdio MCP server that gives AI agents controlled access to an existing Datalust Seq instance. It queries Seq’s HTTP API for stored events and resources, and can capture new events over Seq’s WebSocket stream; it does not host Seq or ingest OTLP from applications.
 
-seq-mcp is a standalone stdio MCP server for controlled access to a user-owned Datalust Seq instance, including logs and OpenTelemetry data already stored in Seq. Configure `SEQ_URL` and `SEQ_API_KEY` at runtime to connect to your existing Seq server.
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
-The package is `mcp-seq-otlp`, the Docker image is `mcp/seq-otlp`, and the catalog server name is `seq-otlp`.
+## Quick Facts
+
+| Item | Current value |
+|---|---|
+| Repository | [MCLifeLeader/seq-mcp](https://github.com/MCLifeLeader/seq-mcp) |
+| Default branch / reviewed source | `main` / `50166c84bbc6d888428408ce17e34f386823c8a9` |
+| Package / image / server name | `mcp-seq-otlp` / `mcp/seq-otlp` / `seq-otlp` |
+| Package version | `0.4.1` (`package.json`) |
+| Runtime | Node.js `26.13.1`; npm `12.2.3` |
+| Transport | MCP over stdio; no HTTP MCP listener |
+| Configuration | Required: `SEQ_URL`, `SEQ_API_KEY`; mutations disabled by default |
+| Authored test definitions | 66 Node `node:test` definitions across 7 files; see [Test Inventory](Test-Inventory) |
+| Exact-commit CI | GitHub Actions run `46512832197`: 66 pass, 0 fail, 0 skipped; coverage unavailable |
 
 ## Start Here
 
-- [Getting Started](Getting-Started): build, launch, and connect an MCP client.
-- [Configuration](Configuration): required settings, limits, and container networking.
-- [Tools Reference](Tools-Reference): tool selection and example calls.
-- [Container Lifecycle](Container-Lifecycle): idle timeout, keep-alive, shutdown, and cleanup.
-- [Security](Security): credentials and least-privilege access.
-- [Troubleshooting](Troubleshooting): startup, permissions, and lingering containers.
-- [Wiki Maintenance](Wiki-Maintenance): source baseline and future update process.
+| If you need to… | Read |
+|---|---|
+| Build, run, or connect a client | [Getting Started](Getting-Started) |
+| Understand components and request flow | [Architecture](Architecture) |
+| Configure the Seq endpoint and limits | [Configuration](Configuration) |
+| Select and call a tool | [Tools Reference](Tools-Reference) |
+| Register with Docker MCP Toolkit | [Getting Started](Getting-Started#docker-mcp-toolkit) |
+| Diagnose tests and CI | [Test Inventory](Test-Inventory), [CI and Validation](CI-and-Validation) |
+| Inspect source layout | [Repository Structure](Repository-Structure) |
+| Review credentials and permissions | [Security](Security) |
+| Understand shutdown and container cleanup | [Container Lifecycle](Container-Lifecycle) |
+| Resolve an error | [Troubleshooting](Troubleshooting) |
+| Refresh this wiki | [Wiki Maintenance](Wiki-Maintenance) |
 
-Start agents with `seq_agent_guide`, then `seq_connection_test` and `seq_starter_overview`. Prefer starter tools for common reads. Generic API tools also expose mutation and administration routes; Seq API key permissions determine access.
+## Architecture at a Glance
 
-## Source Baseline
+The Node.js MCP process exposes curated tools and generated aliases over stdio. Tool handlers validate bounded inputs, then call the configured Seq API; the event stream handler opens a bounded WebSocket capture. See [Architecture](Architecture) for the component and validation flows.
 
-Wiki updated on **2026-10-12** against the latest `main` commit verified during this update:
+```mermaid
+flowchart LR
+    Client[MCP client] <-->|stdio| Server[Node.js MCP server]
+    Server --> Config[Validated environment config]
+    Server --> Tools[Curated tools and route aliases]
+    Tools -->|HTTPS or HTTP with API key| Seq[Existing Seq instance]
+    Tools -->|bounded WebSocket capture| Seq
+    Tests[node:test suites] -. exercise .-> Server
+    CI[GitHub Actions] -. build and validate .-> Server
+```
 
-| Field                           | Value                                                                                              |
-| ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Commit signature (full Git SHA) | `937f690fe34b64b337300a361df9cdc8653b66b0`                                                         |
-| Commit link                     | [937f690](https://github.com/MCLifeLeader/seq-mcp/commit/937f690fe34b64b337300a361df9cdc8653b66b0) |
-| Commit date                     | `2026-10-12T11:23:58-06:00`                                                                        |
-| Commit title                    | Add idle shutdown and refresh MCP dependencies and toolchain (#19)                                 |
-| Package version                 | `0.4.1`                                                                                            |
+## Fast Start
 
-The SHA identifies the exact source revision used for this wiki. See [Wiki Maintenance](Wiki-Maintenance) to compare subsequent changes.
+With Docker installed and the required environment variables available to the process:
 
-## Project References
+```bash
+git clone https://github.com/MCLifeLeader/seq-mcp.git
+cd seq-mcp
+docker build -t mcp/seq-otlp .
+docker run --rm -i -e SEQ_URL -e SEQ_API_KEY mcp/seq-otlp
+```
 
-- [Project README](https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md)
-- [Agent workflows](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/agent-workflows.md)
-- [API mapping artifact](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/api-map.md)
-- [Seq maintenance playbook](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/seq-mcp-maintenance.md)
-- [Docker MCP Registry submission checklist](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/docker-mcp-registry-submission.md)
+Keep stdin attached for the stdio session, omit a TTY, and provide the key through a secret store or inherited environment. See [Getting Started](Getting-Started) for Compose and local Node setup.
+
+## Authoritative Sources
+
+Implementation and contracts in `src/`, `package.json`, `.nvmrc`, `Dockerfile`, `compose.mcp.yaml`, `catalog/`, and `.github/workflows/` take precedence over summaries here. The root [README](https://github.com/MCLifeLeader/seq-mcp/blob/main/README.md) and [`docs/`](https://github.com/MCLifeLeader/seq-mcp/tree/main/docs) provide maintained usage references. Test evidence and its counting method are recorded in [Test Inventory](Test-Inventory).
+
+## Related Pages
+
+[Getting Started](Getting-Started) · [Architecture](Architecture) · [Configuration](Configuration) · [Test Inventory](Test-Inventory)

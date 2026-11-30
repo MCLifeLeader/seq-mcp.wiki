@@ -1,54 +1,48 @@
-# Troubleshooting
+## Purpose
+Use this checklist to diagnose common startup, query, permission, and container-lifecycle failures.
 
-## Startup Fails or Container Exits Immediately
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
-Confirm `SEQ_URL` and a nonempty `SEQ_API_KEY` reach the process. Check numeric configuration ranges in [Configuration](Configuration), including `MCP_IDLE_TIMEOUT_MS`. For Docker, forward variables explicitly; a GUI client's environment can differ from your terminal.
+## Startup Fails or the Process Exits
 
-If stdin reaches EOF, shutdown is expected. Launch with `--rm -i` through a stdio MCP client and omit `-t`. Direct Node startup requires environment variables to be loaded first.
+1. Confirm `SEQ_URL` and a non-empty `SEQ_API_KEY` reach the process.
+2. Check URL format and optional integer ranges in [Configuration](Configuration).
+3. For containers, forward variables explicitly; a GUI client may not inherit the terminal environment.
+4. If stdin closes, process exit is expected. Launch with `--rm -i` and no TTY through a stdio MCP client.
+5. Direct Node startup does not load `.env` automatically.
 
-## Server Stops After Inactivity
+## Connection, Authentication, or Permission Errors
 
-The default idle lifetime is 900000 ms (15 minutes). Check `seq_server_ttl`, use `seq_server_keep_alive` when continued operation is needed, or adjust `MCP_IDLE_TIMEOUT_MS`. Expiry can interrupt outstanding Seq calls; launch a new server to reconnect. See [Container Lifecycle](Container-Lifecycle).
+1. Call `seq_connection_test`; it reports the health endpoint separately from API access.
+2. `401`: confirm the key is active and the URL targets the expected Seq instance.
+3. `403`: check the exact method and route in `seq_api_catalog`; grant only the required permission.
+4. Health success alone does not prove event-read access. Some overview sections can return unavailable while other sections succeed.
+5. A redirect may indicate the wrong URL; configure the final HTTP(S) Seq URL because redirects are rejected.
+
+## Empty or Incomplete Query Results
+
+1. Confirm the UTC time window, filter, signal, and API-key visibility.
+2. Starter searches and queries default to one hour; for a specific interval provide both bounds.
+3. Reduce a broad query and keep the count at or below 500. Check `RowsTruncated` for query truncation.
+4. The event stream observes new arrivals only. Use event search to retrieve historical events.
+
+## Connectivity, Timeout, or Size Errors
+
+Check DNS, protocol, port, TLS, and firewall from the actual runtime. For Docker Desktop to host-local Seq, use `host.docker.internal`; Linux may need a reachable host address or host-gateway mapping. Narrow costly queries before increasing `SEQ_TIMEOUT_MS`. Reduce payload/result size or adjust configured byte limits only within accepted ranges.
 
 ## Container Remains After a Session
 
-Inspect the specific container without printing its environment or secrets:
+Inspect the specific container without printing its environment:
 
 ```bash
 docker inspect --format '{{.State.Status}} OpenStdin={{.Config.OpenStdin}}' <container-id>
 ```
 
-A running container may still have stdin held open by the launcher or receive periodic MCP pings that reset its timer. An exited container record means the launcher omitted automatic removal. Use `--rm`; avoid restart policies and detached Compose launches. See [Container Lifecycle](Container-Lifecycle) for gateway behavior.
-
-## Authentication and Permission Errors
-
-- `401`: confirm the key is valid and active and `SEQ_URL` targets the intended instance.
-- `403`: compare the route/verb with `seq_api_catalog` permission demands and grant only the access required for the intended workflow.
-- Unavailable overview sections: inspect individual section errors; partial availability is supported.
-
-`seq_connection_test` checks the resolved health URL and, by default, the API root. Public health success alone does not prove event-read permission.
-
-## Connectivity or Timeout Errors
-
-Check DNS, protocol, port, TLS, and firewall access from the runtime/container. For Docker Desktop and host-local Seq, use `host.docker.internal` rather than `localhost`. Linux Engine may require host-gateway mapping or another reachable host address.
-
-Narrow expensive queries before raising `SEQ_TIMEOUT_MS`. A stream `wait` can be up to 30 seconds, so leave sufficient request timeout for the poll plus response processing.
-
-## Invalid Route or Missing Path Parameter
-
-Use the exact catalog template with no leading slash, such as `api/events/{id}`, and supply `{ "id": "event-123" }` as `pathParams`. Use string values in generic query maps. For `404`, compare live links and catalog routes; the target Seq version may differ from the built-in catalog.
-
-## Oversized Requests or Responses
-
-Reduce the body size, query count, or UTC time range. Increase byte limits only when needed and within accepted ranges. For Compose, ensure optional Seq limits are forwarded through the service environment; `.env` alone does not do this.
-
-## No Data or Missing Resources
-
-Check UTC bounds, filters, signal scope, and the API key's visibility. Use `render: true` when rendered messages are needed. Starter list tools request shared and personal resources. Event search expands common `@Level` equality aliases; generic calls use the supplied expression.
+An open stdin stream or ongoing MCP requests may keep it running. An exited record means automatic removal was not used. See [Container Lifecycle](Container-Lifecycle).
 
 ## Developer Validation
 
-From the project checkout with its pinned Node/npm toolchain:
+From the checkout and pinned Node/npm versions:
 
 ```bash
 npm ci
@@ -56,10 +50,12 @@ npm run check
 npm test
 ```
 
-To compare the catalog with your Seq instance, load `SEQ_URL` and `SEQ_API_KEY` into the environment, then run:
+To check the live Seq API contract, provide credentials in the environment and run `npm run validate:live-contract`; it makes requests to the configured Seq instance. Test and CI evidence at the reviewed source revision is summarized in [Test Inventory](Test-Inventory) and [CI and Validation](CI-and-Validation).
 
-```bash
-npm run validate:live-contract
-```
+## Prepare an Escalation
 
-The live checker compares advertised links and probes safe read-only endpoints. Keep credentials and sensitive payloads out of shared diagnostics. See the [maintenance playbook](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/seq-mcp-maintenance.md).
+Include the source SHA, Node/npm versions, exact tool and sanitized arguments, UTC query interval, relevant status/error code, and whether the failure reproduces outside the container. Do not include API keys or sensitive event payloads.
+
+## Related Pages
+
+[Configuration](Configuration) · [Security](Security) · [Container Lifecycle](Container-Lifecycle) · [Test Inventory](Test-Inventory)

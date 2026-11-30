@@ -1,45 +1,51 @@
-# Wiki Maintenance
+## Purpose
+This page describes how to refresh the wiki from verified repository state and preserve useful source and test evidence.
 
-## Source Commit Signature
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
-This wiki was reviewed against `main` at **`937f690fe34b64b337300a361df9cdc8653b66b0`**, verified on **2026-10-12**.
+## Source Baseline
 
-- [Source commit](https://github.com/MCLifeLeader/seq-mcp/commit/937f690fe34b64b337300a361df9cdc8653b66b0)
-- Commit date: `2026-10-12T11:23:58-06:00`
-- Title: **Add idle shutdown and refresh MCP dependencies and toolchain (#19)**
-- Package version: **0.4.1**
+The current wiki review uses full source SHA `50166c84bbc6d888428408ce17e34f386823c8a9`, commit date `2026-11-30T14:04:30-07:00`, title “Improve Seq MCP tool discovery and registration guidance (#23),” and package version `0.4.1`. Update this record and Home whenever a future refresh describes another source revision.
 
-The full Git SHA is the documentation baseline. Update this baseline and the [Home](Home) table whenever the wiki is refreshed against a newer source revision.
+## Refresh Workflow
 
-## Updating the Wiki
+The wiki is a separate Git repository. Clone it as a sibling to the project checkout, then compare pages against the current default branch.
 
-The wiki is a separate Git repository:
-
-```bash
-git clone https://github.com/MCLifeLeader/seq-mcp.wiki.git
-```
-
-From a project checkout, fetch current `main`, record its signature, and compare changes since the baseline:
-
-```bash
+```powershell
+git clone https://github.com/MCLifeLeader/seq-mcp.wiki.git ..\seq-mcp.wiki
 git fetch origin main
 git show -s --format="%H%n%cI%n%s" origin/main
-git diff 937f690fe34b64b337300a361df9cdc8653b66b0..origin/main -- README.md package.json .nvmrc Dockerfile compose.mcp.yaml src catalog scripts docs
+git diff <previous-source-sha>..origin/main -- README.md package.json .nvmrc Dockerfile compose.mcp.yaml src catalog scripts docs
 ```
 
-Check implementation and checked-in artifacts before rewriting instructions:
+Read all wiki pages and review the project manifests, implementation, docs, catalog files, and CI workflows. Update cross-links and `_Sidebar.md` when pages change. Use source files as authority when summaries disagree.
 
-| Source                                                   | Wiki content to review                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `src/config.ts`, `src/idle-lifetime.ts`                  | Environment defaults, accepted ranges, lifecycle.                   |
-| `src/index.ts`, `src/seq-client.ts`                      | Tool schemas, timer resets, route validation, errors, limits.       |
-| `package.json`, `.nvmrc`, `Dockerfile`                   | Node/npm versions, package version, image behavior.                 |
-| `compose.mcp.yaml`, `scripts/run-mcp-compose.*`          | Forwarded variables, helper precedence, build and cleanup behavior. |
-| `catalog/*`, `build-docker-image.*`                      | Catalog configuration, secrets, tool inventory, build options.      |
-| `docs/agent-workflows.md`, `docs/seq-mcp-maintenance.md` | Agent examples and Seq API maintenance process.                     |
+## Test Evidence Requirements
 
-Follow the repository's `.github` instructions. Use Datalust's first-party documentation for endpoint and permission changes; the [Seq maintenance playbook](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/seq-mcp-maintenance.md) covers that broader workflow.
+For each refresh, record the review date and exact full source commit. Count authored test definitions from their source; distinguish framework discovery from definitions and record pass/fail/skipped only from a named execution. Keep parameter loops, snapshots, repeated roles, standalone scripts, and container validations separate from suite case totals. Record exact commands and output or CI run links. If no test run is available, say so. Report coverage only from a measured report; otherwise label it unavailable.
 
-Before publishing, check Markdown formatting, local page links, sample JSON, environment names, and commands. Keep `_Sidebar.md` aligned with available pages. Verify `main` has not advanced since the recorded baseline, then commit and push wiki changes to its current default branch. The wiki currently uses `master`.
+For this review, [Test Inventory](Test-Inventory) records the seven Node test files, 66 authored definitions, and the exact-commit CI execution evidence.
 
-Future source changes do not automatically update these pages; use the recorded SHA to determine what needs review.
+## Source Map for Future Reviews
+
+| Source | Wiki content to verify |
+|---|---|
+| `src/config.ts`, `src/query-window.ts`, `src/idle-lifetime.ts` | Configuration defaults, query windows, timer behavior |
+| `src/index.ts`, `src/seq-client.ts`, `src/route-catalog.ts`, `src/event-stream.ts` | MCP contracts, API routes, request policies, live event capture |
+| `package.json`, `.nvmrc`, `Dockerfile` | Runtime versions, scripts, package and image behavior |
+| `compose.mcp.yaml`, `scripts/run-mcp-compose.*` | Environment forwarding and launch behavior |
+| `catalog/*`, `build-docker-image.*`, `scripts/update-catalog-manifests.ps1` | Toolkit manifests, tool metadata, generation |
+| `docs/agent-workflows.md`, `docs/tool-reference.md`, `docs/api-map.md` | Current agent guidance, tool contracts, route inventory |
+| `.github/workflows/*`, `test/*` | Automation and test evidence |
+
+## Review Checklist
+
+- Verify branch, clean state, full source SHA, and default branch before describing behavior.
+- Keep setup commands aligned with README/scripts and avoid putting credentials in examples.
+- Check all wiki links, Mermaid syntax, page dates, and sidebar coverage.
+- Record which tests were defined, discovered, and executed; separate other workflow validations.
+- Review every architecture component and state boundary on the current branch.
+
+## Related Pages
+
+[Home](Home) · [Repository Structure](Repository-Structure) · [Test Inventory](Test-Inventory) · [CI and Validation](CI-and-Validation)

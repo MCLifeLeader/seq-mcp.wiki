@@ -1,36 +1,32 @@
-# Security
+## Purpose
+This page explains credential handling, Seq API-key permissions, request protections, and the effect of enabling mutating routes.
+
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
 ## Credentials and Transport
 
-Provide `SEQ_URL` and `SEQ_API_KEY` at runtime. The server sends the key in the `X-Seq-ApiKey` header. Use environment variables, a secret manager, or an ignored local `.env` file loaded by the Compose helpers. Direct Node startup does not automatically load `.env`.
+Supply `SEQ_URL` and `SEQ_API_KEY` at runtime. The key is sent in the `X-Seq-ApiKey` header. Use an environment/secret store or an ignored local `.env` loaded by the Compose helper. Direct Node startup does not load `.env` automatically.
 
-Do not commit keys or embed them in image layers, client configuration, command arguments, logs, screenshots, or issue comments. Prefer forwarding existing environment variables with `-e SEQ_API_KEY` to placing the key value in the Docker command. Rotate exposed keys and remove unused keys.
+Do not commit keys or place them in image layers, client configuration, command-line values, logs, screenshots, or issue comments. Prefer forwarding an existing environment variable (`-e SEQ_API_KEY`) over typing the secret into a command. Rotate exposed keys. Use HTTPS with valid TLS for remote Seq. MCP uses stdio; the server exposes no MCP HTTP listener.
 
-Use HTTPS with valid TLS configuration for remote Seq endpoints. Local HTTP examples assume a trusted development network. MCP transport is stdio; the server exposes no MCP HTTP listener.
+## Least-Privilege Keys and Route Effects
 
-## Least-Privilege API Keys
+For read-focused workflows, start with a key limited to `Read`. Grant `Ingest`, `Write`, `Project`, `Organization`, or `System` only for a specific workflow after checking the official route and verb. Seq continues to authorize each request.
 
-For read-focused starter queries, start with `Read` enabled and `Ingest`, `Write`, `Project`, `Organization`, and `System` disabled. Grant additional permissions only for specific workflows that require them.
+| Permission | Guidance |
+|---|---|
+| `Read` | Starter event/query and read routes. |
+| `Ingest`, `Write` | Only for routes that perform the requested write or ingestion operation. |
+| `Project`, `Organization`, `System` | Elevated project, organization/user, or system administration operations; avoid broad grants. |
 
-| Permission     | Usage guidance                                                       |
-| -------------- | -------------------------------------------------------------------- |
-| `Read`         | Event retrieval and query workflows.                                 |
-| `Ingest`       | Ingestion routes when required by the target endpoint/configuration. |
-| `Write`        | Mutation routes that demand it.                                      |
-| `Project`      | Project-scoped operations that demand it.                            |
-| `Organization` | Organization/user-management operations that demand it.              |
-| `System`       | System administration operations that demand it.                     |
-
-Check the exact route and verb with `seq_api_catalog`, then confirm against the target Seq version and [Datalust endpoint table](https://docs.datalust.co/docs/server-http-api). An overview can contain unavailable sections with a restricted key; that alone does not justify broader permissions.
-
-`seq_api_request` and generated aliases expose non-GET routes, including mutations and administration. The server is not globally read-only. Starter tools focus on read workflows; querying data with POST does not by itself mean a mutation. Seq enforces the API key's authorization.
+Cataloged state-changing routes are **disabled by default**. Set `SEQ_ALLOW_MUTATIONS=true` to enable them; the configured API key must also have the required Seq permission. Read-only POST queries remain available. Check `seq_api_catalog` for method, permission, and enabled status before calling an advanced route. The server is not globally read-only when mutation opt-in is enabled.
 
 ## Request Boundaries
 
-Advanced calls must use cataloged method/template combinations. Path parameters are encoded, maps and body sizes are bounded, and requests and responses have configured limits and timeouts. These protections do not automatically limit a generic query's time range or result count.
+Advanced calls require an exact cataloged method and route template. The server validates path parameters, bounds request and response sizes and timeouts, rejects redirects, constrains starter query windows to seven days, and caps starter result counts at 500. Generic calls do not automatically add time or result bounds. Use a deliberate UTC interval and small count for broad queries.
 
-Use explicit UTC windows and small counts for searches. Review operation effects before write/admin calls. Keep separate dedicated keys for clients and environments where practical.
+The Docker runtime runs as non-root. Avoid privileged mode, Docker socket mounts, unnecessary port publication, and broad API keys. See [Configuration](Configuration) for all setting defaults and [Tools Reference](Tools-Reference) for tool behavior.
 
-The Docker runtime uses a non-root user. Avoid privileged mode, Docker socket mounts, and unnecessary port publication. See [Configuration](Configuration) and [Container Lifecycle](Container-Lifecycle).
+## Related Pages
 
-Further reading: [Datalust API keys](https://docs.datalust.co/docs/api-keys), [HTTP API usage](https://docs.datalust.co/docs/using-the-http-api), and [project security instructions](https://github.com/MCLifeLeader/seq-mcp/blob/main/.github/instructions/security-and-owasp.instructions.md).
+[Configuration](Configuration) · [Tools Reference](Tools-Reference) · [Getting Started](Getting-Started) · [Troubleshooting](Troubleshooting)

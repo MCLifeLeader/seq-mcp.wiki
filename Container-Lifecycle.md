@@ -1,45 +1,40 @@
-# Container Lifecycle
+## Purpose
+The server is a stdio process whose lifetime is controlled by MCP traffic and its launcher. This page describes idle expiry, signals, and container cleanup.
 
-The stdio server automatically shuts down after **15 minutes without an MCP request**. Set `MCP_IDLE_TIMEOUT_MS` to change the interval; accepted values are `1–2147483647` milliseconds.
+Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
 
 ## Timer Behavior
 
-- The timer starts at server startup.
-- MCP requests reset it, including initialization, discovery, ping, and failed tool calls.
-- `seq_server_ttl` reports `idleTimeoutMs` and `remainingMs` without resetting it.
-- `seq_server_keep_alive` resets it without contacting Seq.
-- Protocol notifications and outgoing responses do not reset it.
+The default idle lifetime is 900000 ms (15 minutes); set `MCP_IDLE_TIMEOUT_MS` to change it. MCP requests reset the timer, including initialize, tool discovery, ping, and failed tool calls. `seq_server_ttl` reports `idleTimeoutMs` and `remainingMs` without resetting it. `seq_server_keep_alive` resets it without calling Seq. Protocol notifications and outgoing responses do not extend the timer.
 
-Expiry closes the MCP transport and exits successfully, even if stdin remains open or a Seq request is outstanding. Outstanding requests may be interrupted. Start a new server/container to reconnect after expiry.
+At expiry the process closes its MCP transport and exits successfully. An outstanding Seq call can be interrupted. The server also shuts down on stdin EOF and handles `SIGTERM` and `SIGINT`; diagnostics go to stderr, and stdout remains MCP protocol traffic.
 
-The server also shuts down on stdin EOF and handles `SIGTERM` and `SIGINT` gracefully. Diagnostics go to stderr; stdout is reserved for MCP protocol traffic.
+## Container Launch
 
-## Container Removal
-
-Launch with stdin attached and automatic removal, with required environment variables already set:
+Attach stdin, do not allocate a TTY, and request automatic removal:
 
 ```bash
 docker run --rm -i -e SEQ_URL -e SEQ_API_KEY mcp/seq-otlp
 ```
 
-The same flags apply to `podman run` after building the image with Podman. `--rm` removes the stopped container record; the image remains available for new sessions.
-
-For Compose, use the provided helpers or, with required variables available:
+With Compose:
 
 ```bash
 docker compose -f compose.mcp.yaml run --rm -i seq-otlp-mcp
 ```
 
-Avoid detached `docker compose up -d` and restart policies such as `always` or `unless-stopped`, which can relaunch an expired server.
+Use a connected stdio MCP client to own the process. Avoid detached `docker compose up -d` and restart policies that relaunch an expired server. The repository helper scripts use `docker compose run` and are described in [Getting Started](Getting-Started).
 
 ## Lingering Containers
 
-| State                                  | Explanation / action                                                                                                  |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Running, stdin open                    | The launcher still owns the stream. Wait for idle expiry, close the client session, or stop the specific container.   |
-| Running beyond the configured interval | Check whether client pings, discovery, or tool requests keep resetting the timer. TTL queries alone do not extend it. |
-| Exited but still listed                | The launcher omitted `--rm`; remove the stopped container when no longer needed.                                      |
+| Observed state | Likely explanation / action |
+|---|---|
+| Running with stdin open | The client or launcher still owns the stream; close the session or stop that specific container. |
+| Running beyond the idle interval | Client pings, discovery, or tool calls may keep resetting the timer. TTL queries alone do not. |
+| Exited but still listed | The launcher omitted `--rm`; remove the stopped container record when appropriate. |
 
-Removal belongs to the Docker/MCP host. Image labels and catalog metadata cannot force removal. The container does not mount the Docker socket or delete itself. The Docker MCP Gateway normally supplies `--rm -i --init`; investigate the gateway/session launcher when its per-server cleanup fails.
+Removal belongs to the Docker/MCP host. The service does not mount the Docker socket or delete itself. Image labels and catalog metadata do not force cleanup. The Docker MCP Gateway normally launches stdio services with automatic removal; investigate the gateway/session launcher if cleanup fails.
 
-See [Troubleshooting](Troubleshooting) and the [lifecycle implementation](https://github.com/MCLifeLeader/seq-mcp/blob/main/src/idle-lifetime.ts).
+## Related Pages
+
+[Getting Started](Getting-Started) · [Configuration](Configuration) · [Troubleshooting](Troubleshooting)
