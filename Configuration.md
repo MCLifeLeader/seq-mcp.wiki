@@ -1,7 +1,7 @@
 ## Purpose
 This page lists runtime settings and the limits enforced by the server at the reviewed source revision.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Environment Variables
 
@@ -10,7 +10,6 @@ Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f3868
 | `SEQ_URL` | Required | HTTP(S) Seq host or API base; no user info, query, or fragment. Host form is normalized to `/api`. Configure the final URL because redirects are rejected. |
 | `SEQ_API_KEY` | Required | Non-empty Seq key sent in the `X-Seq-ApiKey` header. |
 | `SEQ_ALLOW_MUTATIONS` | `false` | `true` or `false`. Enables cataloged state-changing routes only when explicitly true; Seq permissions still apply. |
-| `MCP_IDLE_TIMEOUT_MS` | `900000` (15 min) | Integer `1–2147483647`; idle time without an MCP request. |
 | `SEQ_TIMEOUT_MS` | `30000` | Integer `1000–120000`; HTTP request and WebSocket handshake timeout in ms. |
 | `SEQ_MAX_REQUEST_BYTES` | `262144` | Integer `128–1048576`; maximum outbound body size. |
 | `SEQ_MAX_RESPONSE_BYTES` | `1048576` | Integer `128–8388608`; maximum inbound response size. |

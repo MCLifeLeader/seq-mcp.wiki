@@ -1,7 +1,7 @@
 ## Purpose
 This guide takes a developer from a fresh checkout to a built image or a local MCP process connected to an existing Seq instance.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Requirements
 
@@ -47,11 +47,11 @@ From the project checkout, with environment values available or stored in an ign
 ./scripts/run-mcp-compose.sh --build
 ```
 
-The helpers resolve explicit arguments before environment values and `.env`, build if the image is unavailable, and use `docker compose run` for the stdio process. See the scripts for exact arguments and cleanup behavior. Avoid detached `docker compose up -d` for this workflow.
+The helpers resolve explicit arguments before environment values and `.env`, build if the image is unavailable, and use `docker compose run` for the stdio process. For concurrent sessions, let Compose generate container names or choose a unique name per session. Docker rejects a name already in use. To pick up changes from a newer checkout, rebuild the image and start a fresh MCP session. Avoid detached `docker compose up -d` for this workflow.
 
 ## Docker MCP Toolkit
 
-The repository includes `catalog/server.yaml`, `catalog/tools.json`, generated `catalog/docker-mcp-toolkit.yaml`, and an icon. Build scripts regenerate the local Toolkit manifest. The current catalog advertises 17 curated tools; the runtime also advertises generated route aliases for routes enabled by its configuration.
+The repository includes `catalog/server.yaml`, `catalog/tools.json`, generated `catalog/docker-mcp-toolkit.yaml`, and an icon. Build scripts regenerate the local Toolkit manifest. The current catalog advertises 15 curated tools; the runtime also advertises generated route aliases for routes enabled by its configuration.
 
 To install a local manifest into a Toolkit profile, follow the verified root README steps: place the manifest in Docker Gateway’s trusted catalog directory, then run:
 

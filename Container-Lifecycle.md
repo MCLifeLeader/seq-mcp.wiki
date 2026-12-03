@@ -1,13 +1,13 @@
 ## Purpose
-The server is a stdio process whose lifetime is controlled by MCP traffic and its launcher. This page describes idle expiry, signals, and container cleanup.
+This page explains how the MCP client keeps the stdio server open, how the server shuts down, and how Docker removes its container.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
-## Timer Behavior
+## Session Lifetime
 
-The default idle lifetime is 900000 ms (15 minutes); set `MCP_IDLE_TIMEOUT_MS` to change it. MCP requests reset the timer, including initialize, tool discovery, ping, and failed tool calls. `seq_server_ttl` reports `idleTimeoutMs` and `remainingMs` without resetting it. `seq_server_keep_alive` resets it without calling Seq. Protocol notifications and outgoing responses do not extend the timer.
+While the client keeps stdin open, the server remains available between requests. Stdin EOF closes the MCP transport, cancels outstanding Seq requests, and shuts down the process. The server also handles `SIGTERM` and `SIGINT` as graceful shutdown requests.
 
-At expiry the process closes its MCP transport and exits successfully. An outstanding Seq call can be interrupted. The server also shuts down on stdin EOF and handles `SIGTERM` and `SIGINT`; diagnostics go to stderr, and stdout remains MCP protocol traffic.
+[PR #25](https://github.com/MCLifeLeader/seq-mcp/pull/25) removed the former 15-minute idle shutdown, the `MCP_IDLE_TIMEOUT_MS` setting, and the `seq_server_ttl` and `seq_server_keep_alive` tools. If an older image closed a session after idle, rebuild the image and start a fresh client session to pick up the fix.
 
 ## Container Launch
 
@@ -23,14 +23,14 @@ With Compose:
 docker compose -f compose.mcp.yaml run --rm -i seq-otlp-mcp
 ```
 
-Use a connected stdio MCP client to own the process. Avoid detached `docker compose up -d` and restart policies that relaunch an expired server. The repository helper scripts use `docker compose run` and are described in [Getting Started](Getting-Started).
+Use a connected stdio MCP client to own the process. Avoid detached `docker compose up -d` and restart policies that relaunch the server outside the client session. The repository helper scripts use `docker compose run` and are described in [Getting Started](Getting-Started).
 
 ## Lingering Containers
 
 | Observed state | Likely explanation / action |
 |---|---|
 | Running with stdin open | The client or launcher still owns the stream; close the session or stop that specific container. |
-| Running beyond the idle interval | Client pings, discovery, or tool calls may keep resetting the timer. TTL queries alone do not. |
+| New session fails with a container name conflict | Let Compose generate a name or choose a unique one. The launchers leave the existing container in place. |
 | Exited but still listed | The launcher omitted `--rm`; remove the stopped container record when appropriate. |
 
 Removal belongs to the Docker/MCP host. The service does not mount the Docker socket or delete itself. Image labels and catalog metadata do not force cleanup. The Docker MCP Gateway normally launches stdio services with automatic removal; investigate the gateway/session launcher if cleanup fails.

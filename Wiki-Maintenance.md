@@ -1,11 +1,11 @@
 ## Purpose
 This page describes how to refresh the wiki from verified repository state and preserve useful source and test evidence.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Source Baseline
 
-The current wiki review uses full source SHA `50166c84bbc6d888428408ce17e34f386823c8a9`, commit date `2026-11-30T14:04:30-07:00`, title “Improve Seq MCP tool discovery and registration guidance (#23),” and package version `0.4.1`. Update this record and Home whenever a future refresh describes another source revision.
+The current wiki review uses full source SHA `8f5f2f6946d80f34efddc62d246ee6708872f3b7`, commit date `2026-12-02T18:56:32-07:00`, title “Keep Seq MCP stdio alive until client closes stdin (#25),” and package version `0.4.1`. Update this record and Home whenever a future refresh describes another source revision.
 
 ## Refresh Workflow
 
@@ -24,14 +24,14 @@ Read all wiki pages and review the project manifests, implementation, docs, cata
 
 For each refresh, record the review date and exact full source commit. Count authored test definitions from their source; distinguish framework discovery from definitions and record pass/fail/skipped only from a named execution. Keep parameter loops, snapshots, repeated roles, standalone scripts, and container validations separate from suite case totals. Record exact commands and output or CI run links. If no test run is available, say so. Report coverage only from a measured report; otherwise label it unavailable.
 
-For this review, [Test Inventory](Test-Inventory) records the seven Node test files, 66 authored definitions, and the exact-commit CI execution evidence.
+For this review, [Test Inventory](Test-Inventory) records the seven Node test files, 60 authored definitions, and the exact-commit CI execution evidence.
 
 ## Source Map for Future Reviews
 
 | Source | Wiki content to verify |
 |---|---|
-| `src/config.ts`, `src/query-window.ts`, `src/idle-lifetime.ts` | Configuration defaults, query windows, timer behavior |
-| `src/index.ts`, `src/seq-client.ts`, `src/route-catalog.ts`, `src/event-stream.ts` | MCP contracts, API routes, request policies, live event capture |
+| `src/config.ts`, `src/query-window.ts` | Configuration defaults and query windows |
+| `src/index.ts`, `src/seq-client.ts`, `src/route-catalog.ts`, `src/event-stream.ts` | MCP contracts, stdio shutdown, API routes, request policies, live event capture |
 | `package.json`, `.nvmrc`, `Dockerfile` | Runtime versions, scripts, package and image behavior |
 | `compose.mcp.yaml`, `scripts/run-mcp-compose.*` | Environment forwarding and launch behavior |
 | `catalog/*`, `build-docker-image.*`, `scripts/update-catalog-manifests.ps1` | Toolkit manifests, tool metadata, generation |

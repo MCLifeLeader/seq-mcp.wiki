@@ -1,7 +1,7 @@
 ## Purpose
 Use this checklist to diagnose common startup, query, permission, and container-lifecycle failures.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Startup Fails or the Process Exits
 
@@ -10,6 +10,10 @@ Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f3868
 3. For containers, forward variables explicitly; a GUI client may not inherit the terminal environment.
 4. If stdin closes, process exit is expected. Launch with `--rm -i` and no TTY through a stdio MCP client.
 5. Direct Node startup does not load `.env` automatically.
+
+## Closed Transport After Idle
+
+If a client reports `Transport closed`, start a fresh MCP session. For the idle expiry reported in [issue #24](https://github.com/MCLifeLeader/seq-mcp/issues/24), rebuild the local image from the updated source before restarting the client. If the error recurs, check which image the launcher used and look for EOF, a stop signal, or a Docker error in its diagnostics. See [Container Lifecycle](Container-Lifecycle).
 
 ## Connection, Authentication, or Permission Errors
 
@@ -38,7 +42,7 @@ Inspect the specific container without printing its environment:
 docker inspect --format '{{.State.Status}} OpenStdin={{.Config.OpenStdin}}' <container-id>
 ```
 
-An open stdin stream or ongoing MCP requests may keep it running. An exited record means automatic removal was not used. See [Container Lifecycle](Container-Lifecycle).
+An open stdin stream keeps the process available between requests. Close the owning session or stop the specific container. An exited record means automatic removal was not used. See [Container Lifecycle](Container-Lifecycle).
 
 ## Developer Validation
 

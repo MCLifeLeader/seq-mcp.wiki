@@ -1,20 +1,20 @@
 seq-mcp is a standalone stdio MCP server that gives AI agents controlled access to an existing Datalust Seq instance. It queries Seq’s HTTP API for stored events and resources, and can capture new events over Seq’s WebSocket stream; it does not host Seq or ingest OTLP from applications.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Quick Facts
 
 | Item | Current value |
 |---|---|
 | Repository | [MCLifeLeader/seq-mcp](https://github.com/MCLifeLeader/seq-mcp) |
-| Default branch / reviewed source | `main` / `50166c84bbc6d888428408ce17e34f386823c8a9` |
+| Default branch / reviewed source | `main` / `8f5f2f6946d80f34efddc62d246ee6708872f3b7` |
 | Package / image / server name | `mcp-seq-otlp` / `mcp/seq-otlp` / `seq-otlp` |
 | Package version | `0.4.1` (`package.json`) |
 | Runtime | Node.js `26.13.1`; npm `12.2.3` |
-| Transport | MCP over stdio; no HTTP MCP listener |
+| Transport | MCP over stdio. The client keeps the session open with stdin. |
 | Configuration | Required: `SEQ_URL`, `SEQ_API_KEY`; mutations disabled by default |
-| Authored test definitions | 66 Node `node:test` definitions across 7 files; see [Test Inventory](Test-Inventory) |
-| Exact-commit CI | GitHub Actions run `46512832197`: 66 pass, 0 fail, 0 skipped; coverage unavailable |
+| Authored test definitions | 60 Node `node:test` definitions across 7 files; see [Test Inventory](Test-Inventory) |
+| Exact-commit CI | [GitHub Actions run 47015677649](https://github.com/MCLifeLeader/seq-mcp/actions/runs/47015677649): 60 pass, 0 fail, 0 skipped; coverage unavailable |
 
 ## Start Here
 

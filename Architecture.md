@@ -1,7 +1,7 @@
 ## Purpose
 This page records the repository components, dependency flow, request paths, and boundaries at the reviewed source commit.
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Components and Dependencies
 
@@ -12,7 +12,7 @@ Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f3868
 | Seq HTTP client | `src/seq-client.ts` | Implemented; calls configured Seq API using `X-Seq-ApiKey`, bounds requests/responses and rejects redirects. |
 | Event capture | `src/event-stream.ts` | Implemented; opens a bounded Seq WebSocket capture for new arrivals; no historical replay. |
 | Query and result helpers | `src/query-window.ts`, `src/query-result.ts`, `src/format.ts` | Implemented; applies time-window and result limits and formats structured output. |
-| Lifecycle / connection | `src/idle-lifetime.ts`, `src/connection-probe.ts` | Implemented; checks connectivity and manages idle shutdown. |
+| Lifecycle / connection | `src/index.ts`, `src/connection-probe.ts` | Implemented. Detects client EOF, handles shutdown signals, and checks upstream Seq connectivity. |
 | Container and registration | `Dockerfile`, `docker/`, `compose.mcp.yaml`, `catalog/` | Implemented; builds a non-root image and provides Compose and Docker MCP Toolkit artifacts. |
 | Tests | `test/*.test.mjs` | Implemented; Node built-in `node:test` suites. |
 | CI validation | `.github/workflows/docker-build-validate.yml` | Implemented; test, static checks, image build and container/catalog validation. |
@@ -32,7 +32,7 @@ flowchart LR
     Entry -->|MCP content or structured error| Agent
 ```
 
-The client starts the process and exchanges MCP messages over stdin/stdout. `src/index.ts` validates tool input and dispatches to helper modules and `SeqClient`; the HTTP client adds the API key header and enforces configured request boundaries. Event capture uses WebSocket and returns only new matching events observed during the bounded wait. Diagnostics are written to stderr so stdout remains protocol traffic.
+The client starts the process and exchanges MCP messages over stdin/stdout. An open stdin keeps the session available between requests. Client EOF closes the MCP server and cancels outstanding Seq calls. `src/index.ts` validates tool input and dispatches to helper modules and `SeqClient`; the HTTP client adds the API key header and enforces configured request boundaries. Event capture uses WebSocket and returns only new matching events observed during the bounded wait. Diagnostics are written to stderr so stdout remains protocol traffic.
 
 ## Test and Build Flow
 
@@ -44,10 +44,11 @@ flowchart LR
     Workflow[GitHub Actions workflow] --> Npm
     Workflow --> TypeCheck[npm run check]
     Workflow --> Image[Docker image and startup checks]
+    Image --> DockerQuery[Same-session Seq query after idle]
     Workflow --> Catalog[Catalog and Compose checks]
 ```
 
-The current suite and evidence are listed in [Test Inventory](Test-Inventory). The GitHub Actions workflow also performs non-suite validation steps; they are reported separately.
+The current suite and evidence are listed in [Test Inventory](Test-Inventory). GitHub Actions repeats one lifecycle test against the built image with a local HTTP stub. It reports that execution separately from the main suite.
 
 ## Scope Boundaries
 

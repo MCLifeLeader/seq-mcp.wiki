@@ -1,7 +1,7 @@
 ## Purpose
 This page summarizes the agent-facing MCP tools and the safe discovery order. For full schemas and examples, consult the maintained [`docs/tool-reference.md`](https://github.com/MCLifeLeader/seq-mcp/blob/main/docs/tool-reference.md).
 
-Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f386823c8a9`](https://github.com/MCLifeLeader/seq-mcp/commit/50166c84bbc6d888428408ce17e34f386823c8a9).
+Last reviewed: 2026-12-02 against `main` at [`8f5f2f6946d80f34efddc62d246ee6708872f3b7`](https://github.com/MCLifeLeader/seq-mcp/commit/8f5f2f6946d80f34efddc62d246ee6708872f3b7).
 
 ## Recommended Workflow
 
@@ -20,7 +20,6 @@ Last reviewed: 2026-11-30 against `main` at [`50166c84bbc6d888428408ce17e34f3868
 | Queries and saved resources | `seq_starter_data_query`, signal list/by-ID, dashboards list, and alerts list. Results are limited and scoped to key visibility. |
 | Advanced HTTP API | `seq_api_catalog` searches the official route catalog with pagination and reports method, permission, and enabled state; `seq_api_live_links` discovers advertised links; `seq_api_request` invokes an exact catalog route. |
 | Generated route aliases | `seq_<verb>_<route>` fixes method and route in a tool name. Alias availability depends on route and server configuration. |
-| Lifetime | `seq_server_ttl` reads idle time remaining; `seq_server_keep_alive` resets the timer without contacting Seq. |
 
 ## Query Behavior
 
@@ -37,8 +36,8 @@ These are MCP tool-call payloads; submit them using the connected MCP client.
   "tool": "seq_starter_events_search",
   "arguments": {
     "filter": "@Level = 'Error'",
-    "fromDateUtc": "2026-11-30T12:00:00Z",
-    "toDateUtc": "2026-11-30T13:00:00Z",
+    "fromDateUtc": "2026-12-02T12:00:00Z",
+    "toDateUtc": "2026-12-02T13:00:00Z",
     "count": 50
   }
 }
